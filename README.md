@@ -119,7 +119,7 @@ goes on to the site unchanged. A client **fails open**: on any error the request
 
 1. **Check path**: `200`, `Content-Type: text/plain`, `Cache-Control: no-store`, body
    `token=<check token> etag=<ETag of the rules in use, without quotes or W/> client=<client>/<version>`
-   ([the client's name](#identifying-the-client), required). Its first answer proves the hostname
+   ([the client's name](#identifying-the-client), optional). Its first answer proves the hostname
    is the site's and connects it; RedirHub calls it regularly to see whether the client has the
    latest rules, and which client serves the hostname.
 2. **Exact rules** redirect **before** the site's own routes, even when the page exists.
@@ -237,17 +237,17 @@ behaviour changes:
 
 `<platform>` is the real product, filled in by whoever writes the client: the template itself
 (`<platform>-custom/1`), `custom/1`, `platform-custom/1` and other placeholders (`unknown`,
-`example`, `your`, the platform's own name, ...) are refused.
+`example`, `your`, the platform's own name, ...) are not recorded.
 
 A client published for others to install may use its own package name instead, once it is listed
 under [Implementations](#implementations) and RedirHub accepts the name; until then it answers as
 `<platform>-custom/<n>`.
 
-The name is required. A check answer without `client=`, or with a name these rules do not allow,
-does not prove the hostname: RedirHub shows the check error `client` and keeps the hostname
-waiting (or, once connected, counts the answer as a failed check). The `User-Agent` field inside a
-report line is the visitor's, copied from the request the client redirected, and never the
-client's.
+The name is optional, and every client should send it. A check answer without `client=`, or with
+a name these rules do not allow, proves the hostname all the same: RedirHub records the name when
+there is a valid one and otherwise counts the hostname under no client. The `User-Agent` field
+inside a report line is the visitor's, copied from the request the client redirected, and never
+the client's.
 
 ## Versioning
 
