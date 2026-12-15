@@ -119,9 +119,9 @@ goes on to the site unchanged. A client **fails open**: on any error the request
 
 1. **Check path**: `200`, `Content-Type: text/plain`, `Cache-Control: no-store`, body
    `token=<check token> etag=<ETag of the rules in use, without quotes or W/> client=<client>/<version>`
-   ([the client's name](#identifying-the-client)). Its first answer proves the hostname is the
-   site's and connects it; RedirHub calls it regularly to see whether the client has the latest
-   rules, and which client serves the hostname.
+   ([the client's name](#identifying-the-client), required). Its first answer proves the hostname
+   is the site's and connects it; RedirHub calls it regularly to see whether the client has the
+   latest rules, and which client serves the hostname.
 2. **Exact rules** redirect **before** the site's own routes, even when the page exists.
 3. Otherwise the site answers. Only when it answers **404** and the hostname has a **catch-all**,
    the 404 is discarded and the catch-all redirects instead. A working page is never taken over.
@@ -225,7 +225,8 @@ These names are RedirHub's: no other client uses them.
 
 **Any other client**, such as one written for one site from RedirHub's setup prompt, names the
 platform it runs on: `<platform>-custom/<n>`, with `<platform>` the product or framework as one
-lowercase word (hyphens allowed), and `<n>` starting at `1`, raised when its behaviour changes:
+lowercase word of letters and digits, and `<n>` a whole number starting at `1`, raised when its
+behaviour changes:
 
 | Platform | Name |
 | --- | --- |
@@ -234,12 +235,19 @@ lowercase word (hyphens allowed), and `<n>` starting at `1`, raised when its beh
 | An nginx server (njs or Lua) | `nginx-custom/1` |
 | A WordPress plugin written for one site | `wordpress-custom/1` |
 
-A client published for others to install may use its own package name instead, once it is listed
-under [Implementations](#implementations).
+`<platform>` is the real product, filled in by whoever writes the client: the template itself
+(`<platform>-custom/1`), `custom/1`, `platform-custom/1` and other placeholders (`unknown`,
+`example`, `your`, the platform's own name, ...) are refused.
 
-Clients released before `client=` answer without it, which still connects the hostname: RedirHub
-then knows that it is served, not by what. The `User-Agent` field inside a report line is the
-visitor's, copied from the request the client redirected, and never the client's.
+A client published for others to install may use its own package name instead, once it is listed
+under [Implementations](#implementations) and RedirHub accepts the name; until then it answers as
+`<platform>-custom/<n>`.
+
+The name is required. A check answer without `client=`, or with a name these rules do not allow,
+does not prove the hostname: RedirHub shows the check error `client` and keeps the hostname
+waiting (or, once connected, counts the answer as a failed check). The `User-Agent` field inside a
+report line is the visitor's, copied from the request the client redirected, and never the
+client's.
 
 ## Versioning
 
