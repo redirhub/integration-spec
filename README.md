@@ -13,7 +13,7 @@ repository is the contract between them.
 | [Rules file format v1](#rules-file-format-v1) | What a client downloads and how it reads it |
 | [Answering requests](#answering-requests) | The check path, exact rules, the catch-all |
 | [Reports](#reports) | What a client posts to `@hits` |
-| [Identifying the client](#identifying-the-client) | The `User-Agent` of its own requests |
+| [Identifying the client](#identifying-the-client) | The name a client gives on its check path and its own requests |
 | [`spec/v1/`](spec/v1) | The golden sample: normative, every implementation tests against it |
 
 ## Implementations
@@ -23,6 +23,7 @@ repository is the contract between them.
 | Caddy | [redirhub/caddy-redirects](https://github.com/redirhub/caddy-redirects) |
 | Next.js | [redirhub/nextjs-redirects](https://github.com/redirhub/nextjs-redirects) |
 | Cloudflare Workers | [redirhub/cloudflare-redirects](https://github.com/redirhub/cloudflare-redirects) |
+| WordPress | [redirhub/wordpress-redirects](https://github.com/redirhub/wordpress-redirects) |
 
 RedirHub's rules writer and its edge (which receives the reports) test against the same sample.
 Writing a client for another platform (a CMS, a web server, a CDN, a framework)? Implement the
@@ -117,9 +118,10 @@ Only **GET and HEAD** requests on a **hostname listed** with `@host` are answere
 goes on to the site unchanged. A client **fails open**: on any error the request goes on.
 
 1. **Check path**: `200`, `Content-Type: text/plain`, `Cache-Control: no-store`, body
-   `token=<check token> etag=<ETag of the rules in use, without quotes or W/>`. Its first answer
-   proves the hostname is the site's and connects it; RedirHub calls it regularly to see whether
-   the client has the latest rules.
+   `token=<check token> etag=<ETag of the rules in use, without quotes or W/> client=<client>/<version>`
+   ([the client's name](#identifying-the-client)). Its first answer proves the hostname is the
+   site's and connects it; RedirHub calls it regularly to see whether the client has the latest
+   rules, and which client serves the hostname.
 2. **Exact rules** redirect **before** the site's own routes, even when the page exists.
 3. Otherwise the site answers. Only when it answers **404** and the hostname has a **catch-all**,
    the 404 is discarded and the catch-all redirects instead. A working page is never taken over.
@@ -195,29 +197,49 @@ line for the key's workspace. No cookies, other headers or bodies are ever sent.
 
 ## Identifying the client
 
-Every request a client makes itself, the rules download and each report, should carry a short
-`User-Agent` that names the client and its version, so RedirHub can count which integrations are
-in use and spot an outdated one:
+A client names itself, so RedirHub can count which clients serve which hostnames and spot an
+outdated one. The name is one product token:
 
 ```
-User-Agent: <client>/<version>
+<client>/<version>
 ```
 
-- One product token: the client's package or repository name, a slash, its version. No comments,
-  URLs, platform details or site names; keep it under 40 characters.
-- The same value on the rules download and on the reports.
-- A client written for one site, without a release of its own (for example from RedirHub's setup
-  prompt), sends `<platform>-custom/1`, raising the number when its behaviour changes.
+- `<client>` in lowercase letters, digits, `.`, `_` and `-`; `<version>` in letters, digits, `.`,
+  `+` and `-`. No spaces, comments, URLs, platform details or site names; under 40 characters.
+- The check path answers with it as `client=<client>/<version>`, the last field of its body
+  ([Answering requests](#answering-requests)). This is how RedirHub learns it for each hostname:
+  the rules download goes through a CDN and the reports go to the edge.
+- Every request the client makes itself, the rules download and each report, carries the same
+  name as its `User-Agent`.
 
-| Client | `User-Agent` |
+**Official clients** use their repository's name and their release:
+
+| Client | Name |
 | --- | --- |
-| Caddy module | `caddy-redirects/0.4.0` |
-| Next.js package | `nextjs-redirects/0.3.0` |
-| Cloudflare Workers package | `cloudflare-redirects/0.3.0` |
+| Caddy module | `caddy-redirects/<version>` |
+| Next.js package | `nextjs-redirects/<version>` |
+| Cloudflare Workers package | `cloudflare-redirects/<version>` |
+| WordPress plugin | `wordpress-redirects/<version>` |
+
+These names are RedirHub's: no other client uses them.
+
+**Any other client**, such as one written for one site from RedirHub's setup prompt, names the
+platform it runs on: `<platform>-custom/<n>`, with `<platform>` the product or framework as one
+lowercase word (hyphens allowed), and `<n>` starting at `1`, raised when its behaviour changes:
+
+| Platform | Name |
+| --- | --- |
+| A Laravel app | `laravel-custom/1` |
+| Netlify Edge Functions | `netlify-custom/1` |
+| An nginx server (njs or Lua) | `nginx-custom/1` |
 | A WordPress plugin written for one site | `wordpress-custom/1` |
 
-This is the header of the client's own requests. The `User-Agent` field inside a report line is
-the visitor's, copied from the request the client redirected, and never the client's.
+A client published for others to install may use its own package name instead, once it is listed
+under [Implementations](#implementations).
+
+Clients released before `client=` answer without it, which still connects the hostname: RedirHub
+then knows that it is served, not by what. The `User-Agent` field inside a report line is the
+visitor's, copied from the request the client redirected, and never the client's.
 
 ## Versioning
 

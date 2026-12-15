@@ -47,7 +47,7 @@ Tab-separated, one header line, no quoting (a cell never holds a tab; `-` means 
 | `site` | The status the site itself answers this request with when asked, with an empty body. |
 | `outcome` | `redirect` (a rule answers), `frame` (a rule answers with a frame page), `site` (the site's own answer passes through unchanged) or `check` (the check path answer). |
 | `status`, `location` | The status and `Location` the client must send. |
-| `body` | The check path's body, `token=<check token> etag=<ETag of the rules in use>` (the cases serve `rules.txt` with `ETag: "spec-v1"`); for a frame page `src=<its iframe's src>`, the page holding exactly one `<iframe>` with that `src` (HTML-escaped). |
+| `body` | The check path's body, `token=<check token> etag=<ETag of the rules in use> client=<client>/<version>` (the cases serve `rules.txt` with `ETag: "spec-v1"`, and `{client}` stands for the client's own name: README, "Identifying the client"); for a frame page `src=<its iframe's src>`, the page holding exactly one `<iframe>` with that `src` (HTML-escaped). |
 | `report` | The line of `reports.txt` (1-based) the request is reported as. |
 
 A client that answers frame rules with a `302` to the same address instead (README, "Frame
@@ -85,6 +85,7 @@ copy differs:
 | `redirhub/caddy-redirects` (Caddy) | `spec/v1/` | `rules.txt`, `requests.tsv`, `reports.txt`, `reports.expected.tsv` |
 | `redirhub/nextjs-redirects` (Next.js) | `spec/v1/` | `rules.txt`, `requests.tsv`, `reports.txt` |
 | `redirhub/cloudflare-redirects` (Cloudflare Workers) | `spec/v1/` | `rules.txt`, `requests.tsv`, `reports.txt` |
+| `redirhub/wordpress-redirects` (WordPress) | `spec/v1/` | `rules.txt`, `requests.tsv`, `reports.txt` |
 | `redirhub/backend` (the rules writer) | `tests/Fixtures/integration-spec-v1/` | `rules.txt`, `reports.txt` |
 | `redirhub/om-script` (the edge) | `redirector/internal/handlers/testdata/spec-v1/` | `reports.txt`, `reports.expected.tsv` |
 
